@@ -1564,7 +1564,15 @@ nav.tabs a[aria-current="page"]::before{content:"";position:absolute;top:0;left:
   "rec|인수인계|handover|근무 교대 때 환자 상태와 해야 할 일을 전달하는 것",
   "rec|전원 · 전과|transfer|다른 병원으로 옮기는 것은 전원, 병원 안에서 다른 과로 옮기는 것은 전과",
   "rec|노인장기요양보험|long-term care insurance|일상생활이 어려운 노인에게 요양 서비스를 지원하는 보험",
-  "rec|외래 · 입원|outpatient, inpatient|외래는 집에서 오가며 진료, 입원은 병원에 머물며 치료"
+  "rec|외래 · 입원|outpatient, inpatient|외래는 집에서 오가며 진료, 입원은 병원에 머물며 치료",
+  "obs|명료|alert|의식이 또렷하게 깨어 있고 질문에 맞게 답하는 상태",
+  "obs|기면|drowsy, lethargy|자꾸 졸고 부르면 깨어나지만 다시 잠드는 상태",
+  "obs|혼미|stupor|강한 자극을 줘야 겨우 반응하는 상태",
+  "obs|반혼수|semicoma|통증 같은 강한 자극에만 반응하는 상태",
+  "obs|혼수|coma|어떤 자극에도 반응이 없는 상태. 즉시 알림",
+  "obs|NRS (통증 숫자평가척도)|numeric rating scale|통증을 0점(없음)부터 10점(가장 심함)까지 숫자로 말하게 하는 방법",
+  "rec|I/O (섭취량·배설량)|intake and output|들어간 양(물, 식사, 수액)과 나온 양(소변, 대변, 구토, 배액)을 기록하는 것",
+  "rec|V/S 기록|vital signs charting|체온, 맥박, 호흡, 혈압, 산소포화도를 정해진 양식에 시각과 함께 적는 것"
   ];
   var TERMS=TERMS_RAW.map(function(l){var p=l.split("|");return {cat:p[0],ko:p[1],en:p[2],ds:p[3],key:p[0]+":"+p[1]}});
   function allTerms(){
@@ -1575,7 +1583,29 @@ nav.tabs a[aria-current="page"]::before{content:"";position:absolute;top:0;left:
   /* ================= TASKS ================= */
   var tl=$("#task-list");
   var TGROUPS=[["활력징후·혈당 측정",["체온 측정","맥박 측정","호흡 측정","혈압 측정","산소포화도 측정","혈당 측정"]],["감염관리",["손위생","보호구 착용과 벗기","바늘 찔림·체액 노출 사고","격리 환자 응대"]],["몸을 쓰는 케어·보조",["체위변경·이동·낙상 예방","드레싱 세트 세척·멸균 보조","식사·배설 보조와 기록"]],["환자 응대·보고·기록",["환자 확인과 보고","처음 보는 환자 응대","입원·퇴원 보조","외래 방문 환자 응대","간호기록과 인계 이해하기"]]];
+var VREF={
+  rows:[["체온","BT","36~37.5℃ (부위·병원마다 다름)"],["맥박","P · PR","60~100회/분"],["호흡","R · RR","12~20회/분"],["혈압","BP","120/80 미만 (수축기 90~120, 이완기 60~80)"],["산소포화도","SpO2","95% 이상"],["혈당","BST","공복 100 미만 mg/dL (99 이하)"]],
+  note:"성인 참고 기준이에요. 소아·노인·만성질환 환자는 목표가 달라요. 병원·교재 기준이 먼저예요.",
+  rec:"V/S  BP 120/80 · P 76 · R 18 · BT 36.7 · SpO2 98%",
+  recnote:"순서와 단위 표기는 병원마다 달라요. 병동 기록지 양식을 따라 적어요.",
+  loc:[["명료","Alert","깨어 있고 질문에 맞게 답함"],["기면","Drowsy","자꾸 졸고 부르면 깨어남"],["혼미","Stupor","강한 자극에만 반응"],["반혼수","Semicoma","통증에만 반응"],["혼수","Coma","자극에 반응 없음"]],
+  locnote:"병원에 따라 AVPU(A·V·P·U)로 적기도 해요. 이상하면 바로 알려요.",
+  nrs:[["0","통증 없음"],["1~3","경미"],["4~6","중등도"],["7~10","심한 통증"]],
+  tips:["커프가 느슨하거나 팔이 심장보다 아래에 있으면 혈압이 높게 나와요.","측정 전 5분 안정. 말하거나 다리를 꼬면 오차가 나요.","호흡은 환자가 모르게, 맥박 재던 손을 그대로 두고 세요.","매니큐어나 차가운 손은 산소포화도가 낮게 나올 수 있어요.","이상한 수치는 혼자 판단하지 말고 다시 재거나 간호사에게 보고해요."],
+  abbr:[["V/S","활력징후"],["BP","혈압"],["P · PR","맥박"],["R · RR","호흡"],["BT","체온"],["SpO2","산소포화도"],["BST","혈당 검사"],["I/O","섭취량·배설량"],["NRS","통증 점수"],["LOC","의식수준"],["TPR","체온·맥박·호흡"]]
+};
   var tOrder=[],tHead={};
+  var vrefEl=document.createElement("details");vrefEl.className="task t-teal";
+  (function(){var R=VREF,h='<summary><span class="badge">★</span><span class="grow"><h3>활력징후 한눈에 보기</h3><span class="sub small">기준 · 약자 · 기록 예</span></span></summary><div class="body">';
+    function kv(rows,f){return '<div class="kv">'+rows.map(f).join("")+"</div>"}
+    h+='<div><span class="lab">기준 (성인 참고)</span>'+kv(R.rows,function(r){return "<div><b>"+esc(r[0])+" · "+esc(r[1])+"</b><span>"+esc(r[2])+"</span></div>"})+'<p class="sub small">'+esc(R.note)+"</p></div>";
+    h+='<div><span class="lab">현장 기록 예</span><div class="say">'+esc(R.rec)+'</div><p class="sub small">'+esc(R.recnote)+"</p></div>";
+    h+='<div><span class="lab">의식 단계</span>'+kv(R.loc,function(r){return "<div><b>"+esc(r[0])+" · "+esc(r[1])+"</b><span>"+esc(r[2])+"</span></div>"})+'<p class="sub small">'+esc(R.locnote)+"</p></div>";
+    h+='<div><span class="lab">통증 점수 (NRS 0~10)</span>'+kv(R.nrs,function(r){return "<div><b>"+esc(r[0])+"점</b><span>"+esc(r[1])+"</span></div>"})+"</div>";
+    h+='<div><span class="lab">측정 실수 줄이기</span><ul>'+R.tips.map(function(t){return "<li>"+esc(t)+"</li>"}).join("")+"</ul></div>";
+    h+='<div><span class="lab">현장 약자</span>'+kv(R.abbr,function(a){return "<div><b>"+esc(a[0])+"</b><span>"+esc(a[1])+"</span></div>"})+"</div></div>";
+    vrefEl.innerHTML=h;tl.appendChild(vrefEl);
+  })();
   TGROUPS.forEach(function(g){g[1].forEach(function(name,k){var i=-1;TASKS.forEach(function(x,j){if(x.t===name)i=j});if(i>=0){if(k===0)tHead[tOrder.length]=g[0]+" · "+g[1].length;tOrder.push(i)}})});
   TASKS.forEach(function(x,j){if(tOrder.indexOf(j)<0)tOrder.push(j)});
   tOrder.forEach(function(ti,i){
@@ -1689,8 +1719,95 @@ nav.tabs a[aria-current="page"]::before{content:"";position:absolute;top:0;left:
 
   /* ================= FLASHCARDS ================= */
   var known=store.get("pm-known2",{});
+  var ABBR=[["V/S","활력징후","vital signs"],
+  ["BP","혈압","blood pressure"],
+  ["SBP · DBP","수축기 혈압 · 이완기 혈압","systolic · diastolic BP"],
+  ["P · PR","맥박","pulse rate"],
+  ["R · RR","호흡 (호흡수)","respiratory rate"],
+  ["BT","체온","body temperature"],
+  ["TPR","체온 · 맥박 · 호흡","temperature, pulse, respiration"],
+  ["SpO2","산소포화도 ('새츄')","oxygen saturation"],
+  ["BST","혈당 검사","blood sugar test"],
+  ["FBS","공복 혈당","fasting blood sugar"],
+  ["PP2","식후 2시간 혈당","2-hour postprandial glucose"],
+  ["I/O","섭취량 · 배설량","intake and output"],
+  ["NRS","통증 숫자평가척도 (0~10점)","numeric rating scale"],
+  ["LOC","의식수준","level of consciousness"],
+  ["AVPU","의식 간이평가 (깸·목소리·통증·무반응)","alert, voice, pain, unresponsive"],
+  ["GCS","글래스고 혼수척도","Glasgow Coma Scale"],
+  ["BMI","체질량지수","body mass index"],
+  ["PO","경구 (먹는 약)","per os"],
+  ["IV","정맥주사","intravenous"],
+  ["IM","근육주사","intramuscular"],
+  ["SC · SQ","피하주사","subcutaneous"],
+  ["ID","피내주사","intradermal"],
+  ["qd","하루 1회","once daily"],
+  ["bid","하루 2회","twice daily"],
+  ["tid","하루 3회","three times daily"],
+  ["qid","하루 4회","four times daily"],
+  ["hs","취침 전","hour of sleep"],
+  ["ac","식전","ante cibum"],
+  ["pc","식후","post cibum"],
+  ["PRN","필요할 때","pro re nata"],
+  ["STAT","즉시","statim"],
+  ["NPO","금식","nil per os"],
+  ["DC","중단 (병원에 따라 퇴원 뜻으로도 씀)","discontinue"],
+  ["Rx","처방","prescription"],
+  ["IVF","수액","intravenous fluid"],
+  ["NS","생리식염수","normal saline"],
+  ["Adm","입원","admission"],
+  ["D/C","퇴원","discharge"],
+  ["OPD","외래","outpatient department"],
+  ["ER","응급실","emergency room"],
+  ["ICU","중환자실","intensive care unit"],
+  ["OR","수술실","operating room"],
+  ["Pre-op · Post-op","수술 전 · 수술 후","pre-operative, post-operative"],
+  ["C/C","주호소 (환자가 말하는 가장 불편한 것)","chief complaint"],
+  ["Dx","진단","diagnosis"],
+  ["Hx","병력","history"],
+  ["Sx","증상","symptom"],
+  ["Tx","치료","treatment"],
+  ["Fx","골절","fracture"],
+  ["N/V","오심 · 구토 (메스꺼움 · 구토)","nausea, vomiting"],
+  ["SOB","숨참 (호흡곤란)","shortness of breath"],
+  ["CPR","심폐소생술","cardiopulmonary resuscitation"],
+  ["BLS","기본인명구조술","basic life support"],
+  ["AED","자동심장충격기","automated external defibrillator"],
+  ["L-tube","비위관 (코로 위까지 넣은 관)","Levin tube"],
+  ["Foley","유치도뇨관 (소변줄)","Foley catheter"],
+  ["O2","산소","oxygen"],
+  ["RA","실내공기 (산소 없이)","room air"],
+  ["ROM","관절가동범위","range of motion"],
+  ["ADL","일상생활 동작","activities of daily living"],
+  ["DNR","심폐소생술 시행 안 함","do not resuscitate"],
+  ["CBC","일반혈액검사","complete blood count"],
+  ["EKG · ECG","심전도","electrocardiogram"],
+  ["CXR","흉부 X선","chest X-ray"],
+  ["CT","컴퓨터단층촬영","computed tomography"],
+  ["MRI","자기공명영상","magnetic resonance imaging"],
+  ["U/A","소변검사","urinalysis"],
+  ["ABGA","동맥혈가스분석","arterial blood gas analysis"],
+  ["CRP","염증 수치 (C-반응단백)","C-reactive protein"],
+  ["AST · ALT","간 수치","aspartate / alanine aminotransferase"],
+  ["BUN · Cr","신장 수치 (요소질소·크레아티닌)","blood urea nitrogen, creatinine"],
+  ["Hb","혈색소","hemoglobin"],
+  ["WBC","백혈구","white blood cell"],
+  ["HH","손위생","hand hygiene"],
+  ["PPE","개인보호구","personal protective equipment"],
+  ["MRSA","메티실린 내성 황색포도알균","methicillin-resistant Staphylococcus aureus"],
+  ["VRE","반코마이신 내성 장알균","vancomycin-resistant enterococci"],
+  ["CRE","카바페넴 내성 장내세균","carbapenem-resistant Enterobacterales"],
+  ["HTN","고혈압","hypertension"],
+  ["DM","당뇨병","diabetes mellitus"],
+  ["CVA","뇌졸중","cerebrovascular accident"],
+  ["MI","심근경색","myocardial infarction"],
+  ["CHF","울혈성 심부전","congestive heart failure"],
+  ["COPD","만성폐쇄성폐질환","chronic obstructive pulmonary disease"],
+  ["UTI","요로감염","urinary tract infection"],
+  ["GERD","위식도역류질환","gastroesophageal reflux disease"],
+  ["CKD","만성콩팥병","chronic kidney disease"]];
   var deckSel=$("#k-deck");
-  var deckDefs=[["core","핵심 수치·순서"],["terms","용어 전체"],["star","★ 별표한 용어"]].concat(Object.keys(CATNAME).map(function(k){return ["t-"+k,"용어: "+CATNAME[k]]}));
+  var deckDefs=[["core","핵심 수치·순서"],["abbr","현장 약자 (약자만 보고 뜻 말하기)"],["terms","용어 전체"],["star","★ 별표한 용어"]].concat(Object.keys(CATNAME).map(function(k){return ["t-"+k,"용어: "+CATNAME[k]]}));
   deckDefs.unshift(["due","오늘 복습"]);
   deckDefs.forEach(function(d){var o=document.createElement("option");o.value=d[0];o.textContent=d[1];deckSel.appendChild(o)});
   deckSel.value="core";
@@ -1702,7 +1819,7 @@ nav.tabs a[aria-current="page"]::before{content:"";position:absolute;top:0;left:
   function srsMigrate(){var ch=false;Object.keys(known).forEach(function(id){if(known[id]&&!srs[id]){srs[id]={b:2,n:0,d:dayPlus(3)};ch=true}});if(ch)store.set("pm-srs",srs)}
   function lvName(id){var e=srs[id];return !e||e.b===0?"처음":e.b===1?"익히는 중":"외움"}
   function isDue(id){var e=srs[id];return !!e&&e.d<=today()}
-  function allCards(){var out=DECK.map(function(c,i){return {id:"c"+i,ko:c[0],en:"",ds:c[1],core:true}});allTerms().forEach(function(t){out.push({id:"t:"+t.key,ko:t.ko,en:t.en,ds:t.ds})});return out}
+  function allCards(){var out=DECK.map(function(c,i){return {id:"c"+i,ko:c[0],en:"",ds:c[1],core:true}});ABBR.forEach(function(c,i){out.push({id:"a"+i,ko:c[0],en:"",ds:c[1]+" · "+c[2],core:true})});allTerms().forEach(function(t){out.push({id:"t:"+t.key,ko:t.ko,en:t.en,ds:t.ds})});return out}
   function dueCount(){var n=0;allCards().forEach(function(c){if(isDue(c.id))n++});return n}
   function srsMark(id,ok){
     var e=srs[id]||{b:0,n:0},msg;
@@ -1719,6 +1836,7 @@ nav.tabs a[aria-current="page"]::before{content:"";position:absolute;top:0;left:
     var v=deckSel.value;
     if(v==="due")cards=allCards().filter(function(c){return isDue(c.id)});
     else if(v==="core")cards=DECK.map(function(c,i){return {id:"c"+i,ko:c[0],en:"",ds:c[1],core:true}});
+    else if(v==="abbr")cards=ABBR.map(function(c,i){return {id:"a"+i,ko:c[0],en:"",ds:c[1]+" · "+c[2],core:true}});
     else{
       var src=allTerms().filter(function(t){if(v==="terms")return true;if(v==="star")return !!star[t.key];return t.cat===v.slice(2)});
       cards=src.map(function(t){return {id:"t:"+t.key,ko:t.ko,en:t.en,ds:t.ds}});
@@ -1727,7 +1845,7 @@ nav.tabs a[aria-current="page"]::before{content:"";position:absolute;top:0;left:
   }
   function deckRefreshCount(){if(deckSel.value==="star")buildDeck()}
   function view(){return only?order.filter(function(i){return !known[cards[i].id]}):order}
-  function allKnownPct(){var AT=allTerms();var n=0,tot=DECK.length+AT.length;DECK.forEach(function(c,i){if(known["c"+i])n++});AT.forEach(function(t){if(known["t:"+t.key])n++});return [n,tot]}
+  function allKnownPct(){var AT=allTerms();var n=0,tot=DECK.length+ABBR.length+AT.length;DECK.forEach(function(c,i){if(known["c"+i])n++});ABBR.forEach(function(c,i){if(known["a"+i])n++});AT.forEach(function(t){if(known["t:"+t.key])n++});return [n,tot]}
   function kRender(){
     updateDue();
     var v=view();var kn=cards.filter(function(c){return known[c.id]}).length;
